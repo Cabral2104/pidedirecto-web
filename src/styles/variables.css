@@ -1,0 +1,38 @@
+/* src/styles/variables.css */
+:root {
+  /* --- PALETA BASE (Modo Claro) --- */
+  --bg-body: #E5E7EB;       
+  --bg-card: #FFFFFF;       
+  --text-main: #1F2937;     
+  --text-muted: #6B7280;    
+  --border-color: #D1D5DB;  
+  
+  /* Colores de Marca */
+  --color-primary: #FF5722;
+  --color-primary-dark: #E64A19;
+  --color-secondary: #2D3436;   /* <--- FALTABA ESTA (Opcional) */
+  --color-accent: #00B894;      /* <--- ¡ESTA ES LA QUE FALTA! (Verde) */
+  --color-white: #FFFFFF;
+
+  /* Sombras y Bordes */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+}
+
+/* --- PALETA MODO OSCURO --- */
+body.dark-mode {
+  --bg-body: #111827;       /* Azul muy oscuro (Casi negro) */
+  --bg-card: #1F2937;       /* Gris azulado oscuro */
+  --text-main: #F9FAFB;     /* Blanco humo */
+  --text-muted: #9CA3AF;    /* Gris claro */
+  --border-color: #374151;  /* Gris oscuro borde */
+}
+
+/* Transición suave para todos los elementos */
+body {
+  background-color: var(--bg-body);
+  color: var(--text-main);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}

@@ -11,13 +11,13 @@ import { getStorage } from "firebase/storage";
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "AIzaSyCjL118mVG0CIvlStU3pWfI-fVwpDOWnls",
-  authDomain: "pidedirecto-app.firebaseapp.com",
-  projectId: "pidedirecto-app",
-  storageBucket: "pidedirecto-app.firebasestorage.app",
-  messagingSenderId: "964506049284",
-  appId: "1:964506049284:web:92dddd574dd280fa8a8e51",
-  measurementId: "G-GW66Q7B5E9"
+  apiKey: import.meta.env.VITE_API_KEY,
+  authDomain: import.meta.env.VITE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_APP_ID,
+  measurementId: import.meta.env.VITE_MEASUREMENT_ID
 };
 
 // Initialize Firebase

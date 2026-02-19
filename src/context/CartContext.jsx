@@ -36,7 +36,34 @@ export const CartProvider = ({ children }) => {
     });
   };
 
-  // Función para vaciar el carrito
+  // Función para restar o eliminar productos del carrito
+  const removeFromCart = (productId) => {
+    setCart((prevCart) => {
+      const existingItem = prevCart.find(item => item.id === productId);
+      if (!existingItem) return prevCart;
+
+      let newCart;
+      
+      // Si solo hay 1, lo sacamos del arreglo
+      if (existingItem.quantity === 1) {
+        newCart = prevCart.filter(item => item.id !== productId);
+        
+        // Si el carrito quedó vacío, liberamos el ID del restaurante
+        if (newCart.length === 0) {
+          setCurrentRestaurantId(null);
+        }
+      } else {
+        // Si hay más de 1, solo restamos la cantidad
+        newCart = prevCart.map(item =>
+          item.id === productId ? { ...item, quantity: item.quantity - 1 } : item
+        );
+      }
+
+      return newCart;
+    });
+  };
+
+  // Función para vaciar el carrito por completo
   const clearCart = () => {
     setCart([]);
     setCurrentRestaurantId(null);
@@ -48,7 +75,15 @@ export const CartProvider = ({ children }) => {
   const cartCount = cart.reduce((count, item) => count + item.quantity, 0);
 
   return (
-    <CartContext.Provider value={{ cart, addToCart, clearCart, cartTotal, cartCount, currentRestaurantId }}>
+    <CartContext.Provider value={{ 
+      cart, 
+      addToCart, 
+      removeFromCart, // <-- Exportamos la nueva función
+      clearCart, 
+      cartTotal, 
+      cartCount, 
+      currentRestaurantId 
+    }}>
       {children}
     </CartContext.Provider>
   );

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { db, auth, storage } from '../../firebase';
-import { collection, query, where, getDocs, addDoc, deleteDoc, updateDoc, doc, getDoc } from 'firebase/firestore';
+import { collection, getDocs, addDoc, deleteDoc, updateDoc, doc, getDoc } from 'firebase/firestore'; // Quitamos query y where, ya no hacen falta aquí
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useNavigate } from 'react-router-dom';
 import ThemeToggle from '../../components/ui/ThemeToggle';
 import { useTheme } from '../../hooks/useTheme';
 import { ArrowLeft, Trash2, Plus, Edit, Save, Loader } from 'lucide-react';
-import toast from 'react-hot-toast'; // <--- 1. IMPORTAR TOAST
+import toast from 'react-hot-toast'; 
 
 const RestaurantMenuEdit = () => {
   const [products, setProducts] = useState([]);
@@ -27,7 +27,6 @@ const RestaurantMenuEdit = () => {
   });
   const [imageFile, setImageFile] = useState(null);
 
-  // ... (El useEffect de permisos se queda IGUAL, no cambia nada) ...
   useEffect(() => {
     const checkPermissions = async () => {
       try {
@@ -44,31 +43,35 @@ const RestaurantMenuEdit = () => {
         loadProducts(userData.restaurantId);
       } catch (error) {
         console.error("Error:", error);
-        toast.error("Error cargando permisos"); // <--- EJEMPLO DE ERROR
+        toast.error("Error cargando permisos"); 
       }
     };
     checkPermissions();
   }, [navigate]);
 
+  // --- CORRECCIÓN 1: Buscar en la subcolección 'menu' ---
   const loadProducts = async (restId) => {
-    const q = query(collection(db, "products"), where("restaurantId", "==", restId));
-    const snapshot = await getDocs(q);
-    setProducts(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-    setLoading(false);
+    try {
+      const menuRef = collection(db, "restaurants", restId, "menu");
+      const snapshot = await getDocs(menuRef);
+      setProducts(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    } catch (error) {
+      console.error("Error cargando platillos:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleFileChange = (e) => {
     if (e.target.files[0]) setImageFile(e.target.files[0]);
   };
 
-  // --- FUNCIÓN GUARDAR MEJORADA CON TOAST PROMISE ---
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name || !formData.price) return toast.error("Nombre y Precio son obligatorios");
 
     setUploading(true);
     
-    // Usamos toast.promise para mostrar: Cargando -> Éxito -> Error automáticamente
     const savingPromise = new Promise(async (resolve, reject) => {
       try {
         let finalImageUrl = formData.image;
@@ -86,14 +89,17 @@ const RestaurantMenuEdit = () => {
           category: formData.category,
           image: finalImageUrl,
           popular: formData.popular,
-          restaurantId: restaurantId
+          // Ya no necesitamos guardar restaurantId adentro, porque el documento ya vive dentro del restaurante
         };
 
+        // --- CORRECCIÓN 2: Guardar/Actualizar en la subcolección 'menu' ---
         if (editId) {
-          await updateDoc(doc(db, "products", editId), productData);
+          const docRef = doc(db, "restaurants", restaurantId, "menu", editId);
+          await updateDoc(docRef, productData);
           setEditId(null);
         } else {
-          await addDoc(collection(db, "products"), { ...productData, createdAt: new Date() });
+          const menuColRef = collection(db, "restaurants", restaurantId, "menu");
+          await addDoc(menuColRef, { ...productData, createdAt: new Date() });
         }
 
         // Limpieza
@@ -102,16 +108,15 @@ const RestaurantMenuEdit = () => {
         document.getElementById('fileInput').value = "";
         loadProducts(restaurantId);
         
-        resolve(); // ¡Éxito!
+        resolve(); 
       } catch (error) {
         console.error(error);
-        reject(error); // ¡Error!
+        reject(error); 
       } finally {
         setUploading(false);
       }
     });
 
-    // Esta línea hace toda la magia visual
     toast.promise(savingPromise, {
       loading: 'Guardando platillo...',
       success: '¡Platillo guardado con éxito!',
@@ -127,7 +132,7 @@ const RestaurantMenuEdit = () => {
     });
     setImageFile(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    toast("Modo edición activado", { icon: '✏️' }); // <--- Notificación sutil
+    toast("Modo edición activado", { icon: '✏️' }); 
   };
 
   const handleCancelEdit = () => {
@@ -136,9 +141,7 @@ const RestaurantMenuEdit = () => {
     setImageFile(null);
   };
 
-  // --- ELIMINAR CON CONFIRMACIÓN BONITA ---
   const handleDelete = (id) => {
-    // En lugar de window.confirm, lanzamos un toast especial
     toast((t) => (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <span style={{fontWeight: 'bold'}}>¿Eliminar este platillo?</span>
@@ -146,7 +149,7 @@ const RestaurantMenuEdit = () => {
           <button 
             onClick={() => {
               confirmDelete(id);
-              toast.dismiss(t.id); // Cierra el toast
+              toast.dismiss(t.id); 
             }}
             style={{ backgroundColor: '#D32F2F', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}
           >
@@ -160,12 +163,14 @@ const RestaurantMenuEdit = () => {
           </button>
         </div>
       </div>
-    ), { duration: 5000 }); // Se queda 5 segundos esperando respuesta
+    ), { duration: 5000 }); 
   };
 
   const confirmDelete = async (id) => {
     try {
-      await deleteDoc(doc(db, "products", id));
+      // --- CORRECCIÓN 3: Eliminar de la subcolección 'menu' ---
+      const docRef = doc(db, "restaurants", restaurantId, "menu", id);
+      await deleteDoc(docRef);
       loadProducts(restaurantId);
       toast.success("Platillo eliminado");
     } catch (error) {
@@ -173,7 +178,6 @@ const RestaurantMenuEdit = () => {
     }
   };
 
-  // ... (El return del componente es casi igual, solo verifica que usemos handleSubmit) ...
   return (
     <div style={{ padding: '20px', maxWidth: '1000px', margin: '0 auto', minHeight: '100vh' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
